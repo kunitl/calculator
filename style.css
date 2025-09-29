@@ -1,0 +1,59 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-family: Verdana, Geneva, Tahoma, sans-serif;
+}
+
+.container {
+  padding: 20px;
+  border: 2px solid black;
+  border-radius: 20px;
+  width: 350px;
+  height: 500px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background-color: #771414;
+}
+
+.display {
+  margin: 0px 2px 5px;
+  padding: 20px;
+  border: 2px solid black;
+  border-radius: 20px;
+  max-height: 100px;
+  flex: 1;
+  font-size: 48px;
+  text-align: right;
+  background-color: #F5F5F0;
+}
+
+.row {
+  display: flex;
+  flex: 1;
+}
+
+button {
+  flex: 1;
+  margin: 2px;
+  font-size: 24px;
+  border: 2px solid black;
+  border-radius: 20px;
+  background-color: #beba46;
+}
+
+.buttonContainer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
