@@ -34,8 +34,16 @@ body {
   max-height: 100px;
   flex: 1;
   font-size: 48px;
-  text-align: right;
+  text-align:right;
   background-color: #F5F5F0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.displayText {
+  width: 100%;
+  overflow: auto;
 }
 
 .row {
@@ -43,7 +51,7 @@ body {
   flex: 1;
 }
 
-button {
+button, input {
   flex: 1;
   margin: 2px;
   font-size: 24px;
@@ -56,4 +64,12 @@ button {
   display: flex;
   flex-direction: column;
   flex: 1;
+}
+
+button:active:not(:disabled) {
+  background-color: white;
+}
+
+.key-pressed {
+  background-color: white;
 }
