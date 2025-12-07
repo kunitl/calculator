@@ -1,15 +1,8 @@
-const display = document.querySelector(".display");
-
-const displayText = document.querySelector(".displayText");
-
-const operatorButtons = document.querySelectorAll(".operator");
-
 let num1;
 let num2;
 let operator;
 let result;
 let numString = "";
-displayText.textContent = 0;
 let operatorClicked = 0;
 
 function add(num1, num2) {
@@ -33,62 +26,108 @@ function operate(operator, num1, num2) {
 }
 
 function populateDisplay(event) {
-  if (event.target.className === "digit" || event.target.className === "dot") {
-    // If at the beginning, user enter number 0, then just show 0 until user enter other digits
-    if (numString === "" && event.target.textContent === "0") {
-      displayText.textContent = 0;
-      for (const operatorButton of operatorButtons) {
-        operatorButton.disabled = false;
-      }
-    } else {
-      if (numString === "" && event.target.textContent === ".") {
-        numString = "0.";
-      }
-      if (!numString.includes(".") || event.target.textContent !== ".") {
-        numString += event.target.textContent;
-      }
-      displayText.textContent = numString;
-      displayText.scrollLeft = displayText.scrollWidth;
-      for (const operatorButton of operatorButtons) {
-        operatorButton.disabled = false;
-      }
+  handleDigitsAndDot(event.target.textContent);
+}
+
+function handleDigitsAndDot(key) {
+  if (numString === "" && key === "0") {
+    displayText.textContent = 0;
+  } else {
+    if (numString === "" && key === ".") {
+      numString = "0.";
+    }
+    if (!numString.includes(".") || key !== ".") {
+      numString += key;
+    }
+    displayText.textContent = numString;
+    displayText.scrollLeft = displayText.scrollWidth;
+  }
+  setOperatorButtonsDisabled(false);
+  autoResizeText(displayText);
+}
+
+function handleOperators(operatorFunc) {
+  if (!operatorClicked) {
+    num1 = parseFloat(displayText.textContent);
+    numString = "";
+    operator = operatorFunc;
+  }
+  operatorClicked += 1;
+  if (operatorClicked > 1) {
+    num2 = parseFloat(displayText.textContent);
+    if ((numString || num2 === 0) && num1) {
+      result = operate(operator, num1, num2);
+      handleCalculationResult(result, true);
+    }
+    num1 = parseFloat(displayText.textContent);
+    numString = "";
+    operator = operatorFunc;
+  }
+}
+
+function handleEquals() {
+  if (operatorClicked) {
+    num2 = parseFloat(displayText.textContent);
+    if ((numString || num2 === 0) && num1) {
+      result = operate(operator, num1, num2);
+      handleCalculationResult(result);
+      clearState();
     }
   }
-  if (
-    event.target.className === "equal" ||
-    event.target.classList.contains("operator")
-  ) {
-    displayText.textContent = result;
-  }
-  if (event.target.className === "backspace") {
-    if (displayText.textContent === "Cannot divide by zero") {
-      clearDisplay();
-    }
-    if (displayText.textContent.length > 1) {
-      displayText.textContent = displayText.textContent.slice(0, -1);
-      numString = displayText.textContent;
-    } else {
-      numString = "";
-      displayText.textContent = 0;
-    }
-  }
-  if (event.target.className === "clear") {
+}
+
+function handleBackspace() {
+  if (displayText.textContent === "Cannot divide by zero") {
     clearDisplay();
+  }
+  if (displayText.textContent.length > 1) {
+    displayText.textContent = displayText.textContent.slice(0, -1);
+    numString = displayText.textContent;
+  } else {
+    numString = "";
+    displayText.textContent = 0;
   }
   autoResizeText(displayText);
 }
 
-function clearDisplay() {
-  displayText.textContent = 0;
+function handleCalculationResult(result, shouldClearState = false) {
+  if (Number.isFinite(result)) {
+    if (result.toString().includes("e")) {
+      displayText.textContent = result;
+    } else {
+      result = +(Math.round(result + "e+4") + "e-4");
+      displayText.textContent = result;
+    }
+  } else {
+    result = "Cannot divide by zero";
+    displayText.textContent = result;
+    setOperatorButtonsDisabled();
+    if (shouldClearState) {
+      clearState();
+    }
+  }
+  autoResizeText(displayText);
+}
+
+function clearState() {
   numString = "";
   num1 = 0;
   num2 = 0;
   result = 0;
   operator = "";
   operatorClicked = 0;
+}
+
+function clearDisplay() {
+  clearState();
+  displayText.textContent = 0;
   displayText.style.fontSize = "48px";
+  setOperatorButtonsDisabled(false);
+}
+
+function setOperatorButtonsDisabled(state = true) {
   for (const operatorButton of operatorButtons) {
-    operatorButton.disabled = false;
+    operatorButton.disabled = state;
   }
 }
 
@@ -111,6 +150,11 @@ function autoResizeText(el, minSize = 24, maxSize = 48) {
   }
 }
 
+const display = document.querySelector(".display");
+const displayText = document.querySelector(".displayText");
+displayText.textContent = 0;
+const operatorButtons = document.querySelectorAll(".operator");
+
 const digitButtons = document.querySelectorAll(".digit");
 for (const digitButton of digitButtons) {
   digitButton.addEventListener("click", (event) => {
@@ -126,464 +170,90 @@ dotButton.addEventListener("click", (event) => {
 });
 
 const clearButton = document.querySelector(".clear");
-clearButton.addEventListener("click", (event) => {
-  populateDisplay(event);
+clearButton.addEventListener("click", () => {
+  clearDisplay();
   clearButton.blur();
 });
 
 const backSpaceButton = document.querySelector(".backspace");
-backSpaceButton.addEventListener("click", (event) => {
-  populateDisplay(event);
+backSpaceButton.addEventListener("click", () => {
+  handleBackspace();
   backSpaceButton.blur();
 });
 
 const divideButton = document.querySelector(".divide");
-divideButton.addEventListener("click", (event) => {
-  if (!operatorClicked) {
-    num1 = parseFloat(displayText.textContent);
-    numString = "";
-    operator = divide;
-  }
-  operatorClicked += 1;
-  if (operatorClicked > 1) {
-    num2 = parseFloat(displayText.textContent);
-    if ((numString || num2 === 0) && num1) {
-      result = operate(operator, num1, num2);
-      if (Number.isFinite(result)) {
-        if (result.toString().includes("e")) {
-          populateDisplay(event);
-        } else {
-          result = +(Math.round(result + "e+4") + "e-4");
-          populateDisplay(event);
-        }
-      } else {
-        result = "Cannot divide by zero";
-        populateDisplay(event);
-        for (const operatorButton of operatorButtons) {
-          operatorButton.disabled = true;
-        }
-        numString = "";
-        num1 = 0;
-        num2 = 0;
-        result = 0;
-        operator = "";
-        operatorClicked = 0;
-      }
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = divide;
-    } else {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = divide;
-    }
-  }
+divideButton.addEventListener("click", () => {
+  handleOperators(divide);
   divideButton.blur();
 });
 
 const multiplyButton = document.querySelector(".multiply");
-multiplyButton.addEventListener("click", (event) => {
-  if (!operatorClicked) {
-    num1 = parseFloat(displayText.textContent);
-    numString = "";
-    operator = multiply;
-  }
-  operatorClicked += 1;
-  if (operatorClicked > 1) {
-    num2 = parseFloat(displayText.textContent);
-    if ((numString || num2 === 0) && num1) {
-      result = operate(operator, num1, num2);
-      if (Number.isFinite(result)) {
-        if (result.toString().includes("e")) {
-          populateDisplay(event);
-        } else {
-          result = +(Math.round(result + "e+4") + "e-4");
-          populateDisplay(event);
-        }
-      } else {
-        result = "Cannot divide by zero";
-        populateDisplay(event);
-        for (const operatorButton of operatorButtons) {
-          operatorButton.disabled = true;
-        }
-        numString = "";
-        num1 = 0;
-        num2 = 0;
-        result = 0;
-        operator = "";
-        operatorClicked = 0;
-      }
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = multiply;
-    } else {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = multiply;
-    }
-  }
+multiplyButton.addEventListener("click", () => {
+  handleOperators(multiply);
   multiplyButton.blur();
 });
 
 const subtractButton = document.querySelector(".subtract");
-subtractButton.addEventListener("click", (event) => {
-  if (!operatorClicked) {
-    num1 = parseFloat(displayText.textContent);
-    numString = "";
-    operator = subtract;
-  }
-  operatorClicked += 1;
-  if (operatorClicked > 1) {
-    num2 = parseFloat(displayText.textContent);
-    if ((numString || num2 === 0) && num1) {
-      result = operate(operator, num1, num2);
-      if (Number.isFinite(result)) {
-        if (result.toString().includes("e")) {
-          populateDisplay(event);
-        } else {
-          result = +(Math.round(result + "e+4") + "e-4");
-          populateDisplay(event);
-        }
-      } else {
-        result = "Cannot divide by zero";
-        populateDisplay(event);
-        for (const operatorButton of operatorButtons) {
-          operatorButton.disabled = true;
-        }
-        numString = "";
-        num1 = 0;
-        num2 = 0;
-        result = 0;
-        operator = "";
-        operatorClicked = 0;
-      }
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = subtract;
-    } else {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = subtract;
-    }
-  }
+subtractButton.addEventListener("click", () => {
+  handleOperators(subtract);
   subtractButton.blur();
 });
 
 const addButton = document.querySelector(".add");
-addButton.addEventListener("click", (event) => {
-  if (!operatorClicked) {
-    num1 = parseFloat(displayText.textContent);
-    numString = "";
-    operator = add;
-  }
-  operatorClicked += 1;
-  if (operatorClicked > 1) {
-    num2 = parseFloat(displayText.textContent);
-    if ((numString || num2 === 0) && num1) {
-      result = operate(operator, num1, num2);
-      if (Number.isFinite(result)) {
-        if (result.toString().includes("e")) {
-          populateDisplay(event);
-        } else {
-          result = +(Math.round(result + "e+4") + "e-4");
-          populateDisplay(event);
-        }
-      } else {
-        result = "Cannot divide by zero";
-        populateDisplay(event);
-        for (const operatorButton of operatorButtons) {
-          operatorButton.disabled = true;
-          numString = "";
-          num1 = 0;
-          num2 = 0;
-          result = 0;
-          operator = "";
-          operatorClicked = 0;
-        }
-      }
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = add;
-    } else {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = add;
-    }
-  }
+addButton.addEventListener("click", () => {
+  handleOperators(add);
   addButton.blur();
 });
 
 const equalButton = document.querySelector(".equal");
-equalButton.addEventListener("click", (event) => {
-  if (operatorClicked) {
-    num2 = parseFloat(displayText.textContent);
-    if (numString || num2 === 0) {
-      result = operate(operator, num1, num2);
-      if (Number.isFinite(result)) {
-        if (result.toString().includes("e")) {
-          populateDisplay(event);
-        } else {
-          result = +(Math.round(result + "e+4") + "e-4");
-          populateDisplay(event);
-        }
-      } else {
-        result = "Cannot divide by zero";
-        populateDisplay(event);
-        for (const operatorButton of operatorButtons) {
-          operatorButton.disabled = true;
-        }
-      }
-      numString = "";
-      num1 = 0;
-      num2 = 0;
-      result = 0;
-      operator = "";
-      operatorClicked = 0;
-    }
-    equalButton.blur();
-  }
+equalButton.addEventListener("click", () => {
+  handleEquals();
+  equalButton.blur();
 });
 
 document.addEventListener("keydown", (event) => {
   if ((event.key >= "0" && event.key <= "9") || event.key === ".") {
-    if (numString === "" && event.key === "0") {
-      displayText.textContent = 0;
-      autoResizeText(displayText);
-      for (const operatorButton of operatorButtons) {
-        operatorButton.disabled = false;
-      }
-    } else {
-      if (numString === "" && event.key === ".") {
-        numString = "0.";
-      }
-      if (!numString.includes(".") || event.key !== ".") {
-        numString += event.key;
-      }
-      displayText.textContent = numString;
-      displayText.scrollLeft = displayText.scrollWidth;
-      autoResizeText(displayText);
-      for (const operatorButton of operatorButtons) {
-        operatorButton.disabled = false;
-      }
-    }
+    handleDigitsAndDot(event.key);
   }
   if (event.key === "/") {
-    if (!operatorClicked) {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = divide;
-    }
-    operatorClicked += 1;
-    if (operatorClicked > 1) {
-      num2 = parseFloat(displayText.textContent);
-      if ((numString || num2 === 0) && num1) {
-        result = operate(operator, num1, num2);
-        if (result.toString().includes("e")) {
-          displayText.textContent = result;
-        } else {
-          result = +(Math.round(result + "e+4") + "e-4");
-          displayText.textContent = result;
-        }
-        autoResizeText(displayText);
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = divide;
-      } else {
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = divide;
-      }
-    }
+    handleOperators(divide);
   }
   if (event.key === "*") {
-    if (!operatorClicked) {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = multiply;
-    }
-    operatorClicked += 1;
-    if (operatorClicked > 1) {
-      num2 = parseFloat(displayText.textContent);
-      if ((numString || num2 === 0) && num1) {
-        result = operate(operator, num1, num2);
-        if (Number.isFinite(result)) {
-          if (result.toString().includes("e")) {
-            displayText.textContent = result;
-          } else {
-            result = +(Math.round(result + "e+4") + "e-4");
-            displayText.textContent = result;
-          }
-        } else {
-          result = "Cannot divide by zero";
-          displayText.textContent = result;
-          for (const operatorButton of operatorButtons) {
-            operatorButton.disabled = true;
-          }
-          numString = "";
-          num1 = 0;
-          num2 = 0;
-          result = 0;
-          operator = "";
-          operatorClicked = 0;
-        }
-        autoResizeText(displayText);
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = multiply;
-      } else {
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = multiply;
-      }
-    }
+    handleOperators(multiply);
   }
   if (event.key === "-") {
-    if (!operatorClicked) {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = subtract;
-    }
-    operatorClicked += 1;
-    if (operatorClicked > 1) {
-      num2 = parseFloat(displayText.textContent);
-      if ((numString || num2 === 0) && num1) {
-        result = operate(operator, num1, num2);
-        if (Number.isFinite(result)) {
-          if (result.toString().includes("e")) {
-            displayText.textContent = result;
-          } else {
-            result = +(Math.round(result + "e+4") + "e-4");
-            displayText.textContent = result;
-          }
-        } else {
-          result = "Cannot divide by zero";
-          displayText.textContent = result;
-          for (const operatorButton of operatorButtons) {
-            operatorButton.disabled = true;
-          }
-          numString = "";
-          num1 = 0;
-          num2 = 0;
-          result = 0;
-          operator = "";
-          operatorClicked = 0;
-        }
-        autoResizeText(displayText);
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = subtract;
-      } else {
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = subtract;
-      }
-    }
+    handleOperators(subtract);
   }
   if (event.key === "+") {
-    if (!operatorClicked) {
-      num1 = parseFloat(displayText.textContent);
-      numString = "";
-      operator = add;
-    }
-    operatorClicked += 1;
-    if (operatorClicked > 1) {
-      num2 = parseFloat(displayText.textContent);
-      if ((numString || num2 === 0) && num1) {
-        result = operate(operator, num1, num2);
-        if (Number.isFinite(result)) {
-          if (result.toString().includes("e")) {
-            displayText.textContent = result;
-          } else {
-            result = +(Math.round(result + "e+4") + "e-4");
-            displayText.textContent = result;
-          }
-        } else {
-          result = "Cannot divide by zero";
-          displayText.textContent = result;
-          for (const operatorButton of operatorButtons) {
-            operatorButton.disabled = true;
-          }
-          numString = "";
-          num1 = 0;
-          num2 = 0;
-          result = 0;
-          operator = "";
-          operatorClicked = 0;
-        }
-        autoResizeText(displayText);
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = add;
-      } else {
-        num1 = parseFloat(displayText.textContent);
-        numString = "";
-        operator = add;
-      }
-    }
+    handleOperators(add);
   }
   if (event.key === "Enter" || event.key === "=") {
-    if (operatorClicked) {
-      num2 = parseFloat(displayText.textContent);
-      if (numString || num2 === 0) {
-        result = operate(operator, num1, num2);
-        if (Number.isFinite(result)) {
-          if (result.toString().includes("e")) {
-            displayText.textContent = result;
-          } else {
-            result = +(Math.round(result + "e+4") + "e-4");
-            displayText.textContent = result;
-          }
-        } else {
-          result = "Cannot divide by zero";
-          displayText.textContent = result;
-          for (const operatorButton of operatorButtons) {
-            operatorButton.disabled = true;
-          }
-        }
-        autoResizeText(displayText);
-        numString = "";
-        num1 = 0;
-        num2 = 0;
-        result = 0;
-        operator = "";
-        operatorClicked = 0;
-      }
-    }
+    handleEquals();
   }
   if (event.key === "Backspace") {
-    if (displayText.textContent === "Cannot divide by zero") {
-      clearDisplay();
-    }
-    if (displayText.textContent.length > 1) {
-      displayText.textContent = displayText.textContent.slice(0, -1);
-      numString = displayText.textContent;
-    } else {
-      numString = "";
-      displayText.textContent = 0;
-    }
-    autoResizeText(displayText);
+    handleBackspace();
   }
   if (event.key === "Escape") {
     clearDisplay();
   }
   switch (event.key) {
     case "/":
-      if (divideButton.disabled === false) {
+      if (!divideButton.disabled) {
         divideButton.classList.add("key-pressed");
       }
       break;
     case "*":
-      if (multiplyButton.disabled === false) {
+      if (!multiplyButton.disabled) {
         multiplyButton.classList.add("key-pressed");
       }
       break;
     case "-":
-      if (subtractButton.disabled === false) {
+      if (!subtractButton.disabled) {
         subtractButton.classList.add("key-pressed");
       }
       break;
     case "+":
-      if (addButton.disabled === false) {
+      if (!addButton.disabled) {
         addButton.classList.add("key-pressed");
       }
       break;
