@@ -4,38 +4,53 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Calculator</title>
+    <!-- Favicon for the calculator -->
     <link rel="icon" type="image/png" href="./icons8-calculator-94.png">
+    <!-- Main stylesheet -->
     <link href="./style.css" rel="stylesheet" />
   </head>
 
   <body>
+    <!-- Main calculator container -->
     <div class="container">
+      <!-- Display area for showing numbers and results -->
       <div class="display">
         <p class="displayText"></p>
       </div>
+      
+      <!-- Button grid container -->
       <div class="buttonContainer">
+        <!-- Row 1: Clear and Backspace buttons -->
         <div class="row">
           <button type="button" class="clear">All Clear</button>
           <button type="button" class="backspace">Backspace</button>
         </div>
+        
+        <!-- Row 2: Digits 7-9 and divide operator -->
         <div class="row">
           <button type="button" class="digit">7</button>
           <button type="button" class="digit">8</button>
           <button type="button" class="digit">9</button>
           <button type="button" class="operator divide">÷</button>
         </div>
+        
+        <!-- Row 3: Digits 4-6 and multiply operator -->
         <div class="row">
           <button type="button" class="digit">4</button>
           <button type="button" class="digit">5</button>
           <button type="button" class="digit">6</button>
           <button type="button" class="operator multiply">x</button>
         </div>
+        
+        <!-- Row 4: Digits 1-3 and subtract operator -->
         <div class="row">
           <button type="button" class="digit">1</button>
           <button type="button" class="digit">2</button>
           <button type="button" class="digit">3</button>
           <button type="button" class="operator subtract">-</button>
         </div>
+        
+        <!-- Row 5: Digit 0, decimal point, equals, and add operator -->
         <div class="row">
           <button type="button" class="digit">0</button>
           <button type="button" class="dot">.</button>
@@ -44,6 +59,8 @@
         </div>
       </div>
     </div>
+    
+    <!-- JavaScript file for calculator functionality -->
     <script src="./index.js"></script>
   </body>
 </html>
