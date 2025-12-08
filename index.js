@@ -3,12 +3,13 @@
 // ========================================
 // These variables store the calculator's current state
 
-let num1;              // First number in the operation
-let num2;              // Second number in the operation
-let operator;          // The operation function (add, subtract, multiply, divide)
-let result;            // Result of the calculation
-let numString = "";    // String representation of current number being entered
+let num1; // First number in the operation
+let num2; // Second number in the operation
+let operator; // The operation function (add, subtract, multiply, divide)
+let result; // Result of the calculation
+let numString = ""; // String representation of current number being entered
 let operatorClicked = 0; // Counter tracking how many operators have been clicked
+let isFirstZero = true; // Tracks if we're at the initial "0" state (prevents "05" but allows "50")
 
 // ========================================
 // DOM ELEMENT REFERENCES
@@ -99,11 +100,40 @@ equalButton.addEventListener("click", () => {
 
 // Keydown handler - processes all keyboard input
 document.addEventListener("keydown", (event) => {
+  // List of keys the calculator uses
+  const calculatorKeys = [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    ".",
+    "/",
+    "*",
+    "-",
+    "+",
+    "=",
+    "Enter",
+    "Backspace",
+    "Escape",
+  ];
+
+  // Prevent default browser behavior for calculator keys
+  // This prevents Firefox Quick Find (/) and other browser shortcuts
+  if (calculatorKeys.includes(event.key)) {
+    event.preventDefault();
+  }
+
   // Handle digit keys (0-9) and decimal point
   if ((event.key >= "0" && event.key <= "9") || event.key === ".") {
     handleDigitsAndDot(event.key);
   }
-  
+
   // Handle operator keys
   if (event.key === "/") {
     handleOperators(divide);
@@ -117,22 +147,22 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "+") {
     handleOperators(add);
   }
-  
+
   // Handle Enter and = for equals functionality
   if (event.key === "Enter" || event.key === "=") {
     handleEquals();
   }
-  
+
   // Handle Backspace key
   if (event.key === "Backspace") {
     handleBackspace();
   }
-  
+
   // Handle Escape key for clearing
   if (event.key === "Escape") {
     clearDisplay();
   }
-  
+
   // Add visual feedback (key-pressed class) to corresponding buttons
   switch (event.key) {
     case "/":
@@ -168,7 +198,7 @@ document.addEventListener("keydown", (event) => {
     default:
       break;
   }
-  
+
   // Add visual feedback to digit buttons
   for (const digitButton of digitButtons) {
     if (digitButton.textContent === event.key) {
@@ -208,7 +238,7 @@ document.addEventListener("keyup", (event) => {
     default:
       break;
   }
-  
+
   // Remove visual feedback from digit buttons
   for (const digitButton of digitButtons) {
     if (digitButton.textContent === event.key) {
@@ -259,27 +289,34 @@ function populateDisplay(event) {
  * TRICKY LOGIC: Prevents multiple zeros at the start and multiple decimal points
  */
 function handleDigitsAndDot(key) {
-  // Special case: At the start (no operator clicked yet), typing 0 repeatedly shows only one 0
-  if (!operatorClicked && key === "0") {
+  // Special case: At the start, typing 0 repeatedly shows only one 0
+  // This prevents the display from showing "000" when user presses 0 multiple times
+  if (isFirstZero && key === "0") {
     numString = "0";
   } else {
-    // If starting with decimal point, prepend "0."
-    if (numString === "" && key === ".") {
-      numString = "0.";
-    }
     // Prevent multiple decimal points: only add the key if it's not a duplicate decimal
     if (!numString.includes(".") || key !== ".") {
+      // TRICKY LOGIC: When typing the first non-zero digit after initial "0",
+      // clear the "0" first so we get "5" instead of "05"
+      // If starting with decimal point, prepend "0."
+      if (isFirstZero) {
+        if (key === ".") {
+          numString = "0";
+        } else {
+          numString = "";
+        }
+        isFirstZero = false; // No longer at initial zero state
+      }
       numString += key;
     }
   }
-  
-  // Update display and scroll to show the latest digits
   displayText.textContent = numString;
+  // Update display and scroll to show the latest digits
   displayText.scrollLeft = displayText.scrollWidth; // Ensures rightmost digits are visible
-  
+
   // Re-enable operator buttons (they may have been disabled after an error)
   setOperatorButtonsDisabled(false);
-  
+
   // Adjust font size if the number is too long
   autoResizeText(displayText);
 }
@@ -295,13 +332,13 @@ function handleOperators(operatorFunc) {
     numString = ""; // Clear input string for next number
     operator = operatorFunc;
   }
-  
+
   operatorClicked += 1;
-  
+
   // Second+ operator click: calculate result with previous operator, then continue
   if (operatorClicked > 1) {
     num2 = parseFloat(displayText.textContent);
-    
+
     // IMPORTANT: Only calculate if user entered a new number (numString is not empty)
     // This prevents "0 / 0" errors when clicking operators repeatedly at start
     if (numString) {
@@ -309,7 +346,7 @@ function handleOperators(operatorFunc) {
       // shouldClearState = true: Clear state on error for operators
       handleCalculationResult(result, true);
     }
-    
+
     // Update num1 with the result for the next operation in the chain
     num1 = parseFloat(displayText.textContent);
     numString = "";
@@ -325,7 +362,7 @@ function handleEquals() {
   // Only calculate if an operator was previously clicked
   if (operatorClicked) {
     num2 = parseFloat(displayText.textContent);
-    
+
     // IMPORTANT: Only calculate if user entered a new number
     if (numString) {
       result = operate(operator, num1, num2);
@@ -343,10 +380,13 @@ function handleEquals() {
  */
 function handleBackspace() {
   // If showing error message, clear everything
-  if (displayText.textContent === "Cannot divide by zero") {
+  if (
+    displayText.textContent === "Cannot divide by zero" ||
+    displayText.textContent === "Result is undefined"
+  ) {
     clearDisplay();
   }
-  
+
   // Remove last character if more than one digit
   if (displayText.textContent.length > 1) {
     displayText.textContent = displayText.textContent.slice(0, -1);
@@ -356,7 +396,7 @@ function handleBackspace() {
     numString = "";
     displayText.textContent = 0;
   }
-  
+
   autoResizeText(displayText);
 }
 
@@ -364,7 +404,7 @@ function handleBackspace() {
  * Displays calculation result and handles errors
  * @param {number} result - The calculation result
  * @param {boolean} shouldClearState - Whether to clear state on error
- * 
+ *
  * TRICKY LOGIC: shouldClearState parameter handles different clear behaviors:
  * - For operators: Clear state only on error (true)
  * - For equals: Don't clear in function (false), caller clears separately
@@ -381,16 +421,20 @@ function handleCalculationResult(result, shouldClearState = false) {
     }
   } else {
     // Handle division by zero or other invalid operations
-    result = "Cannot divide by zero";
+    if (Number.isNaN(result)) {
+      result = "Result is undefined";
+    } else {
+      result = "Cannot divide by zero";
+    }
     displayText.textContent = result;
     setOperatorButtonsDisabled(); // Disable operators when error is shown
-    
+
     // Clear state only if requested (for operators, not for equals)
     if (shouldClearState) {
       clearState();
     }
   }
-  
+
   autoResizeText(displayText);
 }
 
@@ -408,6 +452,7 @@ function clearState() {
   result = 0;
   operator = "";
   operatorClicked = 0;
+  isFirstZero = true; // Reset to initial "0" state
 }
 
 /**
